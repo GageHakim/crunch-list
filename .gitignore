@@ -1,0 +1,6 @@
+# Personal list. See tasks.example.json for the format.
+tasks.json
+*.zip
+*.xpi
+.DS_Store
+.claude/

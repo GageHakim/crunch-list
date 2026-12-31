@@ -1,0 +1,14 @@
+{
+  "tasks": [
+    { "id": "library-books", "title": "Return library books", "date": "2027-01-05" },
+    { "id": "stretch", "title": "Stretch", "note": "10 minutes", "daily": true, "from": "2027-01-04", "to": "2027-01-10" },
+    { "id": "book-dentist", "title": "Book the dentist", "from": "2027-01-04", "to": "2027-01-08" }
+  ],
+  "timeline": [
+    { "id": "race-signup", "track": "Running", "title": "Race signup closes", "sure": "fixed", "date": "2027-02-01" },
+    { "id": "race-training", "track": "Running", "title": "Train for the race", "sure": "approx", "from": "2027-02-01", "to": "2027-04-15", "when": "February to mid April", "after": ["race-signup"] },
+    { "id": "contest-results", "track": "Photography", "title": "Contest results", "sure": "approx", "from": "2027-03-01", "to": "2027-03-31", "when": "March", "wait": true },
+    { "id": "exhibition", "track": "Photography", "title": "Exhibition", "sure": "if", "from": "2027-05-10", "to": "2027-05-20", "note": "Only if a photo is picked.", "after": ["contest-results"] },
+    { "id": "sort-photos", "title": "Sort old photos" }
+  ]
+}

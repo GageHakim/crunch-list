@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crunch List</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="list.css">
+</head>
+<body>
+<main>
+<div id="todo">
+  <h1 id="headline"></h1>
+  <div id="days"></div>
+  <footer>
+    <label><input type="checkbox" id="overlayOn"> Show the reminder on websites</label>
+    <button id="load">Load a list</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <p id="message" role="status"></p>
+  </footer>
+</div>
+<section id="timeline" aria-label="Timeline" hidden>
+  <header>
+    <h2>Timeline</h2>
+    <ul class="legend">
+      <li class="fixed"><i></i>Date is set</li>
+      <li class="approx"><i></i>Rough date</li>
+      <li class="if"><i></i>Only if</li>
+    </ul>
+    <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+    <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+    <button id="goNow">Back to today</button>
+  </header>
+  <div id="scroller"><div id="canvas"></div></div>
+  <div id="below">
+    <div id="detail" aria-live="polite"></div>
+    <div id="undatedBox"><h3>No date yet</h3><ul id="undated"></ul></div>
+  </div>
+</section>
+</main>
+<script src="lib.js"></script>
+<script src="dom.js"></script>
+<script src="timeline.js"></script>
+<script src="list.js"></script>
+</body>
+</html>
