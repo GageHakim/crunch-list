@@ -11,9 +11,11 @@ The full list page (`list.html`) is also the new tab page and homepage. The user
 - One-time task with a window: `from` and `to` instead of `date`. Shows from `from`, late after `to`.
 - Daily task: `"daily": true` with `from` and `to`. Checked off separately each day; missed days don't carry over.
 - Checkmarks are stored in Firefox by `id`. Keep the id of a task that is continuing; never reuse an old id for a new task.
-- Timeline items go in the `timeline` list of the same file, never in `tasks`: they show only on the full page, not the overlay.
+- Timeline items go in the `timeline` list of the same file, not `tasks`: they show only on the full page, not the overlay, until their last week.
   Each has `id`, `track` (the row), `title`, `sure` (`fixed`, `approx`, `if`) and `date` or `from`/`to`. Optional: `when` (shown instead of
   the dates), `note`, `after` (ids it depends on), `wait: true` (a result to wait for, never late). No `track` or dates = "No date yet".
+- In its last week a timeline item also shows in the checklist and overlay by itself (`endingSoon` in `lib.js`), except `if` and `wait` items.
+  So don't copy timeline items into `tasks`. When an `if` item becomes real, change its `sure` or it won't show up there.
 - Loading a file without `timeline` keeps the stored timeline.
 - Drop finished or outdated tasks unless the user wants them kept.
 

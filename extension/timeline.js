@@ -5,11 +5,12 @@ const Timeline = (() => {
   const ZOOM = { min: 3, start: 8, max: 40 };
   let PX = Number(localStorage.getItem("dayWidth")) || ZOOM.start; // width of a day
   const SIDE = 104; // width of the track names
-  const LANE = 26;
+  const LANE = { min: 20, max: 26 }; // height of a line of items; shrinks to fit the window
+  const DOCK = 26; // height of a pinned line, same as in the CSS
   const SURE = { fixed: "Date is set", approx: "Rough date", if: "Only if an earlier step goes well" };
   // One color per track, in the order the tracks first appear. Red is left for "late" and "today".
   const COLORS = ["#ffc53d", "#86d08c", "#85b9f7", "#bda6f5", "#62cfc6", "#f59cc6", "#f3a572", "#b9c95a"];
-  const key = (t) => `timeline:${t.id}`;
+  const key = Crunch.timelineKey;
   const start = (t) => t.date || t.from;
   const end = (t) => t.date || t.to;
   const daysBetween = (a, b) => Math.round((Crunch.parse(b) - Crunch.parse(a)) / 864e5);
@@ -124,7 +125,7 @@ const Timeline = (() => {
       const b = el("button", ["item", t.sure, point ? "point" : "span", spill && "spill", isDone && "done", isLate(t, state.done, today) && "late",
         chosen?.id === t.id && "chosen", (related.has(t.id) || t.after?.includes(chosen?.id)) && "related"].filter(Boolean).join(" "));
       b.style.left = `${left}px`;
-      b.style.top = `${6 + lane * LANE}px`;
+      b.style.top = `calc(6px + ${lane} * var(--lane))`;
       b.style.width = `${width}px`;
       b.dataset.id = t.id;
       b.setAttribute("aria-label", `${t.title}, ${when(t)}, ${SURE[t.sure]}${isDone ? ", done" : ""}`);
@@ -136,7 +137,8 @@ const Timeline = (() => {
       });
       row.append(b);
     }
-    row.style.height = `${Math.max(46, 10 + lanes.length * LANE)}px`;
+    row.style.height = `max(46px, 10px + ${lanes.length} * var(--lane))`;
+    row.dataset.track = name;
     return row;
   }
 
@@ -179,7 +181,7 @@ const Timeline = (() => {
   }
 
   function moveNow() {
-    $("now").style.left = `${nowX()}px`;
+    $("now").style.left = $("nowTag").style.left = `${nowX()}px`;
     $("past").style.width = `${nowX()}px`;
   }
 
@@ -200,6 +202,70 @@ const Timeline = (() => {
     const box = $("scroller");
     const today = nowX() - box.scrollLeft;
     zoom(factor, today > SIDE && today < box.clientWidth ? today : (SIDE + box.clientWidth) / 2);
+  }
+
+  // Squeeze the rows until they all fit, if they can.
+  function fit() {
+    if (!latest || $("timeline").hidden) return;
+    const box = $("scroller");
+    const canvas = $("canvas");
+    for (let lane = LANE.max; lane >= LANE.min; lane--) {
+      canvas.style.setProperty("--lane", `${lane}px`);
+      if (box.scrollHeight <= box.clientHeight) break;
+    }
+    pin();
+  }
+
+  // Rows that are cut off at the bottom are pinned there as one line each, with
+  // everything still to come in them, soonest first.
+  let pinned = "";
+  function pin() {
+    const box = $("scroller");
+    const rows = [...$("canvas").querySelectorAll(".track")];
+    const bottom = box.scrollTop + box.clientHeight;
+    let n = 0;
+    while (n < rows.length) {
+      const last = rows[rows.length - 1 - n];
+      if (last.offsetTop + last.offsetHeight <= bottom - n * DOCK + 4) break;
+      n++;
+    }
+    const hidden = rows.slice(rows.length - n);
+    const shape = drawn + hidden.map((r) => r.dataset.track).join();
+    if (shape === pinned) return;
+    pinned = shape;
+    const today = Crunch.iso();
+    $("dock").hidden = !n;
+    $("dock").replaceChildren(...hidden.map((row) => {
+      const line = el("div", "pinned");
+      line.style.setProperty("--c", row.style.getPropertyValue("--c"));
+      line.append(el("span", "side", row.dataset.track));
+      const left = latest.timeline
+        .filter((t) => t.track === row.dataset.track && start(t) && !latest.done[key(t)] && (end(t) >= today || isLate(t, latest.done, today)))
+        .sort((a, b) => end(a).localeCompare(end(b)));
+      for (const t of left) {
+        const b = el("button", isLate(t, latest.done, today) ? "late" : "", t.title);
+        b.append(el("span", "", ` ${t.sure === "if" ? "only if, " : ""}${countdown(t, today)}`));
+        b.addEventListener("click", () => show(t));
+        line.append(b);
+      }
+      if (!left.length) line.append(el("span", "none", "Nothing left"));
+      return line;
+    }));
+  }
+
+  // Select an item and bring it into view.
+  function show(t) {
+    selected = t.id;
+    draw(latest);
+    const item = $("canvas").querySelector(`[data-id="${CSS.escape(t.id)}"]`);
+    const row = item.parentElement;
+    const box = $("scroller");
+    const below = [...$("canvas").querySelectorAll(".track")].filter((r) => r.offsetTop > row.offsetTop).length;
+    box.scrollTo({
+      left: item.offsetLeft - SIDE - 40,
+      top: Math.max(box.scrollTop, row.offsetTop + row.offsetHeight + below * DOCK - box.clientHeight),
+    });
+    item.focus({ preventScroll: true });
   }
 
   function letGo() {
@@ -247,7 +313,9 @@ const Timeline = (() => {
     past.id = "past";
     const now = el("div");
     now.id = "now";
-    now.append(el("span", "", "Today"));
+    const tag = el("span", "", "Today");
+    tag.id = "nowTag";
+    axis.append(tag);
     canvas.replaceChildren(axis, weekLoad(items, state.done, last, colorOf),
       ...names.map((n) => track(n, colorOf.get(n).color, items.filter((t) => t.track === n), state, today, picked)), past, now);
     canvas.classList.toggle("picking", !!picked);
@@ -267,6 +335,7 @@ const Timeline = (() => {
     }));
 
     moveNow();
+    fit();
     if (newDay) goToNow(false);
     if (focused) document.querySelector(focused)?.focus({ preventScroll: true });
   }
@@ -280,7 +349,12 @@ const Timeline = (() => {
     const spot = Math.max(SIDE, e.clientX - $("scroller").getBoundingClientRect().left);
     zoom(Math.exp(-step * 0.01), spot);
   }, { passive: false });
-  document.addEventListener("click", (e) => e.target.closest(".item, #detail, #timeline header") || letGo());
+  $("scroller").addEventListener("scroll", pin);
+  window.addEventListener("resize", fit);
+  document.addEventListener("click", (e) => {
+    // The path, not the target: a click may already have redrawn what was clicked.
+    if (!e.composedPath().some((n) => n.matches?.(".item, #detail, #dock, #timeline header"))) letGo();
+  });
   document.addEventListener("keydown", (e) => e.key === "Escape" && letGo());
   $("goNow").addEventListener("click", () => goToNow(true));
   return { draw };

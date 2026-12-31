@@ -31,7 +31,10 @@
     <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
     <button id="goNow">Back to today</button>
   </header>
-  <div id="scroller"><div id="canvas"></div></div>
+  <div id="frame">
+    <div id="scroller"><div id="canvas"></div></div>
+    <div id="dock" role="group" aria-label="Rows further down" hidden></div>
+  </div>
   <div id="below">
     <div id="detail" aria-live="polite"></div>
     <div id="undatedBox"><h3>No date yet</h3><ul id="undated"></ul></div>

@@ -9,7 +9,7 @@ Tasks come from a JSON file and are stored only in Firefox. Nothing is sent anyw
 
 ## The list file
 
-See [`tasks.example.json`](tasks.example.json). `tasks` show in the reminder and the checklist. `timeline` shows only on the full page.
+See [`tasks.example.json`](tasks.example.json). `tasks` show in the reminder and the checklist. `timeline` shows only on the full page, except that in its last week an item also joins the regular list (not `if` or `wait` items).
 
 **Tasks** need an `id`, a `title` and one of:
 

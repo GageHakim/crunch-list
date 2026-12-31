@@ -80,6 +80,26 @@ const Crunch = {
         make(t.id, from <= today ? today : from, to < today ? to : null);
       }
     }
+    return out.concat(Crunch.endingSoon(state, today));
+  },
+
+  // Timeline items join the regular list for their last week, under the day they
+  // end, sharing the timeline's checkmark. Left out: results to wait for, and "if"
+  // items, which may never happen. After the end only set dates stay on, as late.
+  timelineKey: (t) => `timeline:${t.id}`,
+  endingSoon(state, today) {
+    const out = [];
+    for (const t of state.timeline || []) {
+      const end = t.date || t.to;
+      if (!end || t.wait || t.sure === "if" || end > Crunch.addDays(today, 7)) continue;
+      const late = end < today;
+      const key = Crunch.timelineKey(t);
+      const doneOn = state.done[key];
+      if ((late && t.sure !== "fixed") || (doneOn && doneOn < today)) continue;
+      const ends = !t.date && !late && `Ends ${Crunch.parse(end).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+      out.push({ key, day: late ? today : end, late: late ? end : null, daily: false, title: `${t.track}: ${t.title}`,
+        note: [ends, t.note].filter(Boolean).join(". "), done: !!doneOn });
+    }
     return out;
   },
 

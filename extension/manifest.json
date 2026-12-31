@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Crunch List",
-  "version": "1.1.2",
+  "version": "1.1.5",
   "description": "A small reminder on every page while things are busy. Click it to see everything you need to do.",
   "browser_specific_settings": {
     "gecko": {
