@@ -2,7 +2,7 @@
 "use strict";
 
 const Crunch = {
-  DEFAULTS: { tasks: [], timeline: [], done: {}, overlayOn: true, collapsed: false },
+  DEFAULTS: { tasks: [], timeline: [], general: [], done: {}, overlayOn: true, collapsed: false },
 
   iso(d = new Date()) {
     const p = (n) => String(n).padStart(2, "0");
@@ -35,12 +35,24 @@ const Crunch = {
     return tasks;
   },
 
-  // What to store from a list file. A file without a "timeline" leaves the
-  // stored one alone. Timeline items without any date are allowed.
+  // What to store from a list file. A file without a "timeline" or "general"
+  // leaves the stored one alone. Timeline items without any date are allowed.
   fromFile(data) {
     const tasks = Crunch.validate(data);
-    const { timeline } = data;
-    if (timeline === undefined) return { tasks };
+    const { timeline, general } = data;
+    const out = { tasks };
+    if (general !== undefined) {
+      if (!Array.isArray(general)) throw new Error('"general" has to be a list.');
+      const used = new Set(tasks.map((t) => t.id));
+      for (const t of general) {
+        if (!t || !t.id || !t.title) throw new Error("Every general item needs an id and a title.");
+        if (used.has(t.id)) throw new Error(`Two items share the id "${t.id}".`);
+        used.add(t.id);
+        if (t.to) Crunch.validate({ tasks: [{ ...t, date: t.to }] });
+      }
+      out.general = general;
+    }
+    if (timeline === undefined) return out;
     if (!Array.isArray(timeline)) throw new Error('"timeline" has to be a list.');
     const dated = timeline.filter((t) => t && (t.date || t.from || t.to));
     Crunch.validate({ tasks: dated });
@@ -56,7 +68,7 @@ const Crunch = {
     }
     for (const t of timeline)
       for (const id of t.after || []) if (!ids.has(id)) throw new Error(`"${t.title}" comes after "${id}", which isn't in the timeline.`);
-    return { tasks, timeline };
+    return { ...out, timeline };
   },
 
   // Expands tasks into dated items. Daily tasks give one item per day, each
@@ -81,6 +93,14 @@ const Crunch = {
       }
     }
     return out.concat(Crunch.endingSoon(state, today));
+  },
+
+  // Things for spare time: no due date, never late, a fresh checkbox every day.
+  generalItems(state, today) {
+    return state.general
+      .filter((t) => !t.to || t.to >= today)
+      .map((t) => ({ key: `${t.id}@${today}`, day: today, late: null, daily: true, title: t.title, note: t.note || "",
+        done: !!state.done[`${t.id}@${today}`] }));
   },
 
   // Timeline items join the regular list for their last week, under the day they

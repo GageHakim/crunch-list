@@ -21,6 +21,8 @@ See [`tasks.example.json`](tasks.example.json). `tasks` show in the reminder and
 
 `note` is optional. Dates are `YYYY-MM-DD`.
 
+**General items** (`general`, optional) are for spare time. They need an `id` and a `title`, and can have a `note` and `to`, the last day to show them. They fold away under Today and their checkmarks reset every day.
+
 **Timeline items** need an `id` and a `title`. Without dates they go under "No date yet". With `date` or `from`/`to` they also need:
 
 - `track`: the row. Each row gets its own color.

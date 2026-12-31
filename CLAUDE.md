@@ -16,7 +16,9 @@ The full list page (`list.html`) is also the new tab page and homepage. The user
   the dates), `note`, `after` (ids it depends on), `wait: true` (a result to wait for, never late). No `track` or dates = "No date yet".
 - In its last week a timeline item also shows in the checklist and overlay by itself (`endingSoon` in `lib.js`), except `if` and `wait` items.
   So don't copy timeline items into `tasks`. When an `if` item becomes real, change its `sure` or it won't show up there.
-- Loading a file without `timeline` keeps the stored timeline.
+- Spare-time things go in the `general` list: `id`, `title`, optional `note` and `to` (last day to show it). They sit in a foldable part
+  under Today, never in the overlay, never late, and their checkmarks reset daily. Keep titles short ("Study for econ").
+- Loading a file without `timeline` or `general` keeps the stored one.
 - Drop finished or outdated tasks unless the user wants them kept.
 
 ## Getting it into Firefox

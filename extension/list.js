@@ -35,11 +35,23 @@ function section(cls, heading, sub, items) {
   return s;
 }
 
+// The foldable part under today. It remembers whether it was open.
+function generalPart(items) {
+  const box = el("details", "general");
+  box.open = localStorage.getItem("generalOpen") !== "no";
+  box.addEventListener("toggle", () => localStorage.setItem("generalOpen", box.open ? "yes" : "no"));
+  const ul = el("ul");
+  ul.append(...items.map(taskRow));
+  box.append(el("summary", "", "General stuff to do"), ul);
+  return box;
+}
+
 async function render() {
   const state = await browser.storage.local.get(Crunch.DEFAULTS);
   Timeline.draw(state);
   const today = Crunch.iso();
   const items = Crunch.items(state, today);
+  const general = Crunch.generalItems(state, today);
   const upcoming = items.some((i) => !i.done);
 
   $("headline").textContent = !state.tasks.length ? "No list loaded yet"
@@ -47,17 +59,19 @@ async function render() {
     : "Everything is done";
 
   $("overlayOn").checked = state.overlayOn;
-  if (Crunch.updateInPlace($("days"), items, today)) return;
+  if (Crunch.updateInPlace($("days"), [...items, ...general], today)) return;
 
   const focused = document.activeElement?.dataset?.key;
   const out = [];
   const late = items.filter((i) => i.late);
   if (late.length) out.push(section("late", "Late", "", late));
-  const days = [...new Set(items.filter((i) => !i.late).map((i) => i.day))].sort();
+  const days = [...new Set(items.filter((i) => !i.late).map((i) => i.day).concat(general.length ? today : []))].sort();
   for (const day of days) {
     const name = day === today ? "Today" : day === Crunch.addDays(today, 1) ? "Tomorrow" : weekday(day);
     const sub = name === weekday(day) ? shortDate(day) : `${fmt(day, { weekday: "short" })}, ${shortDate(day)}`;
-    out.push(section(day === today ? "today" : "", name, sub, items.filter((i) => !i.late && i.day === day)));
+    const part = section(day === today ? "today" : "", name, sub, items.filter((i) => !i.late && i.day === day));
+    if (day === today && general.length) part.lastChild.append(generalPart(general));
+    out.push(part);
   }
   $("days").replaceChildren(...out);
   if (focused) document.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
